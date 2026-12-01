@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Температура және өлшеу құралдары</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        if (typeof window.tailwind !== 'undefined') {
+            window.tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <style>
+        :root {
+            --spring-ease: cubic-bezier(0.16, 1, 0.3, 1);
+            --bounce-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --smooth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 8% 12%, rgba(59, 130, 246, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 92% 18%, rgba(249, 115, 22, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+                linear-gradient(rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+        }
+
+        /* Құрал карточкаларының тегіс анимациясы */
+        .instrument-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(226, 232, 240, 0.95);
+            transform: translate3d(0, 0, 0) scale(1);
+            transition:
+                transform 0.4s var(--spring-ease),
+                border-color 0.25s ease,
+                box-shadow 0.4s var(--spring-ease);
+            will-change: transform, box-shadow;
+        }
+
+        .instrument-card:hover {
+            transform: translate3d(0, -8px, 0) scale(1.015);
+            border-color: #3b82f6;
+            box-shadow:
+                0 22px 42px -12px rgba(59, 130, 246, 0.22),
+                0 8px 18px -6px rgba(15, 23, 42, 0.08);
+        }
+
+        .instrument-card:active {
+            transform: translate3d(0, -2px, 0) scale(0.99);
+            transition-duration: 0.12s;
+        }
+
+        .instrument-card .visual-zoom {
+            transition: transform 0.5s var(--spring-ease);
+            will-change: transform;
+        }
+
+        .instrument-card:hover .visual-zoom {
+            transform: scale(1.06);
+        }
+
+        /* Модальды терезе анимациясы */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            backdrop-filter: blur(0px);
+            transition:
+                opacity 0.34s var(--smooth-ease),
+                backdrop-filter 0.34s var(--smooth-ease);
+            will-change: opacity;
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-dialog {
+            opacity: 0;
+            transform: translate3d(0, 28px, 0) scale(0.95);
+            transition:
+                transform 0.44s var(--spring-ease),
+                opacity 0.3s var(--smooth-ease);
+            will-change: transform, opacity;
+        }
+
+        .modal-backdrop.active .modal-dialog {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        @keyframes popUp {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 20px, 0) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
+        .animate-pop-up {
+            opacity: 0;
+            animation: popUp 0.5s var(--spring-ease) forwards;
+        }
+
+        /* Термометр слайдері */
+        input[type="range"].thermal-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 16px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0ea5e9 0%, #10b981 30%, #f59e0b 65%, #ef4444 100%);
+            outline: none;
+            cursor: pointer;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16);
+        }
+
+        input[type="range"].thermal-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #2563eb;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+            cursor: grab;
+            transition: transform 0.2s var(--bounce-ease);
+        }
+
+        input[type="range"].thermal-range::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        @keyframes confettiDrop {
+            0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 1; }
+            100% { transform: translate3d(var(--tx), 240px, 0) rotate(520deg); opacity: 0; }
+        }
+
+        .confetti-bit {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            pointer-events: none;
+            animation: confettiDrop 1.05s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <!-- Таза жоғарғы панель -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-slate-200/90 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold mb-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Мехатроника • Өлшеу құралдары
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-orange-500 bg-clip-text text-transparent">
+                    Температура және өлшеу құралдары
+                </h1>
+            </div>
+
+            <!-- Навигация мәзірі -->
+            <nav class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 self-start md:self-auto">
+                <button id="nav-tools" onclick="switchSection('tools')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all duration-300 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm flex items-center gap-1.5">
+                    Құралдар
+                </button>
+                <button id="nav-game1" onclick="switchSection('game1')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all duration-300 flex items-center gap-1.5">
+                    <span>1-ойын: Құралды тап</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-orange-500 text-white font-mono">СҰРАҚ</span>
+                </button>
+                <button id="nav-game2" onclick="switchSection('game2')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all duration-300 flex items-center gap-1.5">
+                    <span>2-ойын: Температура баптау</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-emerald-500 text-white font-mono">ШКАЛА</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Негізгі бөлім -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-7">
+
+        <!-- 1-БӨЛІМ: ӨЛШЕУІШ ҚҰРАЛДАР -->
+        <section id="section-tools" class="transition-opacity duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-white/95 border border-slate-200 rounded-2xl p-4 shadow-xs">
+                <p class="text-slate-700 text-sm sm:text-base font-medium">
+                    Кез келген құралды басыңыз — <span class="text-blue-600 font-bold">құралдың бейнесі</span>, <span class="text-orange-600 font-bold">қолданылу орны</span> және қысқаша түсіндірмесі ашылады.
+                </p>
+
+                <div class="flex flex-wrap gap-1.5 shrink-0">
+                    <button onclick="filterInstruments('all')" data-cat="all" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition">
+                        Барлығы (6)
+                    </button>
+                    <button onclick="filterInstruments('mechanical')" data-cat="mechanical" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Механикалық
+                    </button>
+                    <button onclick="filterInstruments('electric')" data-cat="electric" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Электрлік
+                    </button>
+                    <button onclick="filterInstruments('noncontact')" data-cat="noncontact" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Контактісіз
+                    </button>
+                </div>
+            </div>
+
+            <div id="instruments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- 2-БӨЛІМ: 1-ОЙЫН — ҚҰРАЛДЫ ТАП -->
+        <section id="section-game1" class="hidden transition-opacity duration-300">
+            <div id="quiz-box" class="relative bg-white/95 border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-lg overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700">Сыныппен ойын</span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">1-ойын: Құралды тап</h2>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="px-4 py-2 rounded-2xl bg-blue-50 border border-blue-200 text-center">
+                            <span class="text-[11px] font-bold text-blue-600 uppercase block">Сұрақ</span>
+                            <span id="q-counter" class="text-lg font-black font-mono text-blue-900">1 / 6</span>
+                        </div>
+                        <div class="px-4 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                            <span class="text-[11px] font-bold text-emerald-600 uppercase block">Ұпай</span>
+                            <span id="q-score" class="text-lg font-black font-mono text-emerald-700">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="quiz-active" class="mt-6">
+                    <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 sm:p-6 text-white shadow-md mb-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div id="q-visual-clue" class="w-full sm:w-48 h-32 rounded-xl bg-white border border-blue-200 flex items-center justify-center shrink-0 overflow-hidden shadow-xs"></div>
+                        <div>
+                            <span class="text-blue-200 text-xs font-bold uppercase tracking-wider block mb-1">Қолданылу жағдайына қарап тап:</span>
+                            <p id="q-text" class="text-lg sm:text-xl font-bold leading-snug"></p>
+                        </div>
+                    </div>
+
+                    <div id="q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                    <div id="q-feedback" class="hidden mt-6 p-5 rounded-2xl border-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h4 id="q-fb-title" class="text-lg font-extrabold"></h4>
+                                <p id="q-fb-desc" class="text-sm mt-1 font-medium"></p>
+                            </div>
+                            <button onclick="nextQuestion()" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shrink-0 transition">
+                                Келесі сұрақ →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="quiz-done" class="hidden text-center py-8">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md mb-4">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-slate-900">Ойын аяқталды!</h3>
+                    <p id="q-final-msg" class="text-base sm:text-lg text-slate-600 mt-2 font-medium"></p>
+                    <button onclick="restartGame1()" class="mt-6 px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-md hover:scale-105 transition-transform">
+                        Қайта ойнау
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3-БӨЛІМ: 2-ОЙЫН — ТЕМПЕРАТУРА БАПТАУ -->
+        <section id="section-game2" class="hidden transition-opacity duration-300">
+            <div class="bg-white/95 border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Тәжірибелік шкала</span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">2-ойын: Температура баптау</h2>
+                        <p class="text-slate-600 text-sm mt-1">Шкаланы жылжытып, тапсырмадағы температураны қойыңыз және °C, K, °F мәндерін салыстырыңыз.</p>
+                    </div>
+                    <div class="px-4 py-2 rounded-2xl bg-purple-50 border border-purple-200 text-center">
+                        <span class="text-[11px] font-bold text-purple-600 uppercase block">Ұпай</span>
+                        <span id="g2-score" class="text-lg font-black font-mono text-purple-800">0</span>
+                    </div>
+                </div>
+
+                <div class="my-6 bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase bg-white/20 px-2.5 py-1 rounded-lg">Тапсырма:</span>
+                        <h3 id="g2-task-title" class="text-xl sm:text-2xl font-black mt-2"></h3>
+                        <p id="g2-task-hint" class="text-orange-100 text-sm mt-1"></p>
+                    </div>
+                    <button onclick="verifyTemperature()" class="px-6 py-3 rounded-xl bg-white text-orange-600 hover:bg-orange-50 font-black text-sm shadow-sm shrink-0 transition active:scale-95">
+                        Тексеру ✓
+                    </button>
+                </div>
+
+                <div id="g2-feedback" class="hidden mb-6 p-4 rounded-2xl border-2 font-bold text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span id="g2-fb-text"></span>
+                    <button onclick="nextTask()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold self-start sm:self-auto">Келесі тапсырма →</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-center bg-slate-50 border border-slate-200 rounded-2xl p-6">
+                    <div class="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-2xl p-4">
+                        <div class="relative w-10 h-44 bg-slate-100 rounded-full border-2 border-slate-300 p-1.5 flex items-end justify-center">
+                            <div id="thermo-mercury" class="w-full rounded-full bg-gradient-to-t from-blue-500 via-amber-500 to-red-600 transition-all duration-150" style="height: 25%;"></div>
+                        </div>
+                        <div id="thermo-bulb" class="w-14 h-14 -mt-3 rounded-full bg-blue-500 border-4 border-white shadow-md flex items-center justify-center text-white font-mono text-xs font-bold transition-colors duration-200">
+                            °C
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 space-y-5">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="bg-white border border-blue-200 rounded-2xl p-3.5 text-center shadow-2xs">
+                                <span class="text-xs font-bold text-blue-600 block">Цельсий (°C)</span>
+                                <span id="val-c" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1 block">25 °C</span>
+                            </div>
+                            <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 text-center shadow-2xs">
+                                <span class="text-xs font-bold text-emerald-600 block">Кельвин (K)</span>
+                                <span id="val-k" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1 block">298.15 K</span>
+                            </div>
+                            <div class="bg-white border border-orange-200 rounded-2xl p-3.5 text-center shadow-2xs">
+                                <span class="text-xs font-bold text-orange-600 block">Фаренгейт (°F)</span>
+                                <span id="val-f" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1 block">77.0 °F</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <input id="temp-range-input" type="range" min="-50" max="1100" value="25" step="1" class="thermal-range">
+                            <div class="flex justify-between text-xs font-mono font-bold text-slate-400 mt-2">
+                                <span>-50°C (Аяз)</span>
+                                <span>0°C (Мұз)</span>
+                                <span>100°C (Қайнау)</span>
+                                <span>500°C</span>
+                                <span>1100°C (Пеш)</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+                            <span class="text-xs font-bold text-slate-500">Ұсынылатын өлшеу құралы:</span>
+                            <span id="recommended-tool" class="text-xs sm:text-sm font-extrabold text-blue-600">Сұйықтық немесе электрондық термометр</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Төменгі колонтитул -->
+    <footer class="border-t border-slate-200/80 bg-white/80 py-4 mt-8 text-center text-xs font-semibold text-slate-500">
+        Мехатроника мамандығы • «Температура және өлшеу құралдары»
+    </footer>
+
+    <!-- ҚҰРАЛДЫ ТОЛЫҚ АШАТЫН МОДАЛЬДЫ ТЕРЕЗЕ -->
+    <div id="instrument-modal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="handleBackdropClick(event)">
+        <div class="modal-dialog relative w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 bg-slate-50 border-b border-slate-200">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="m-category" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700"></span>
+                    <span id="m-range-pill" class="text-xs font-mono font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200"></span>
+                </div>
+                <button onclick="closeInstrumentModal()" aria-label="Жабу" class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 sm:p-7 overflow-y-auto space-y-6">
+                <div>
+                    <h2 id="m-title" class="text-2xl sm:text-3xl font-black text-slate-900"></h2>
+                    <p id="m-subtitle" class="text-blue-600 font-mono text-sm font-semibold mt-0.5"></p>
+                </div>
+
+                <!-- Құрал бейнесі және қолданылу бейнесі -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-extrabold uppercase text-blue-700">1. Өлшеуіш құралдың өзі</span>
+                            <label class="cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 transition">
+                                Суретті ауыстыру
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadCustomImage(event, 'm-device-visual')">
+                            </label>
+                        </div>
+                        <div id="m-device-visual" class="relative w-full h-52 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center"></div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-extrabold uppercase text-orange-600">2. Қайда және не үшін қолданылады</span>
+                            <label class="cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-orange-600 border border-orange-200 transition">
+                                Суретті ауыстыру
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadCustomImage(event, 'm-usage-visual')">
+                            </label>
+                        </div>
+                        <div id="m-usage-visual" class="relative w-full h-52 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center"></div>
+                    </div>
+                </div>
+
+                <!-- Анықтама блоктары -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-50/60 border border-blue-100 rounded-2xl p-4">
+                        <h3 class="text-sm font-extrabold text-blue-900 mb-1.5 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs">1</span>
+                            Не үшін қолданылады?
+                        </h3>
+                        <p id="m-purpose" class="text-slate-700 text-sm leading-relaxed font-medium"></p>
+                    </div>
+
+                    <div class="bg-orange-50/60 border border-orange-100 rounded-2xl p-4">
+                        <h3 class="text-sm font-extrabold text-orange-900 mb-1.5 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange-500 text-white flex items-center justify-center text-xs">2</span>
+                            Қай жерде қолданылады?
+                        </h3>
+                        <ul id="m-where" class="space-y-1.5 text-slate-700 text-sm font-medium"></ul>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-emerald-900 mb-1">Жұмыс істеу принципі:</h3>
+                        <p id="m-principle" class="text-slate-700 text-sm font-medium"></p>
+                    </div>
+                    <div class="shrink-0 bg-white border border-emerald-200 rounded-xl px-4 py-2.5 text-center">
+                        <span class="text-[11px] font-bold text-emerald-700 uppercase block">Өлшеу шегі</span>
+                        <span id="m-range-box" class="text-sm font-black font-mono text-slate-900"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Негізгі 6 температура өлшеуіш құралдың деректері мен бейнелері
+        const instruments = [
+            {
+                id: 'liquid-thermometer',
+                name: 'Сұйықтық термометрі',
+                subtitle: 'Спирттік және сынаптық шыны термометр',
+                category: 'mechanical',
+                categoryName: 'Механикалық',
+                range: '-80°C ... +350°C',
+                shortText: 'Қызған кезде сұйықтықтың (спирт немесе сынап) көлемінің ұлғаюы арқылы температураны көрсететін құрал.',
+                usageCaption: 'Бөлме ауасын, зертхана сұйықтығын және ортаны өлшеу',
+                purpose: 'Ауаның, сұйықтықтардың және зертханалық ерітінділердің температурасын қарапайым әрі көрнекі түрде өлшеу үшін қолданылады.',
+                where: [
+                    'Күнделікті өмірде бөлме мен сыртқы ауа температурасын өлшеуде.',
+                    'Оқу зертханаларында тәжірибе жасау кезінде.',
+                    'Зертханалық және тұрмыстық сұйықтықтардың жылуын бақылауда.'
+                ],
+                principle: 'Шыны баллондағы сұйықтық қызғанда ұлғайып, шкаласы бар жіңішке түтікшемен жоғары көтеріледі.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="134" y="18" width="24" height="118" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2.5"/>
+                    <rect x="141" y="54" width="10" height="84" rx="5" fill="#ef4444"/>
+                    <circle cx="146" cy="145" r="20" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/>
+                    <circle cx="140" cy="139" r="5" fill="#fca5a5" opacity="0.7"/>
+                    <line x1="160" y1="30" x2="176" y2="30" stroke="#1e293b" stroke-width="2"/>
+                    <text x="180" y="34" fill="#0f172a" font-size="11" font-weight="700">100°C</text>
+                    <line x1="160" y1="54" x2="171" y2="54" stroke="#475569" stroke-width="1.5"/>
+                    <line x1="160" y1="78" x2="176" y2="78" stroke="#1e293b" stroke-width="2"/>
+                    <text x="180" y="82" fill="#0f172a" font-size="11" font-weight="700">40°C</text>
+                    <line x1="160" y1="102" x2="171" y2="102" stroke="#475569" stroke-width="1.5"/>
+                    <line x1="160" y1="126" x2="176" y2="126" stroke="#1e293b" stroke-width="2"/>
+                    <text x="180" y="130" fill="#0f172a" font-size="11" font-weight="700">0°C</text>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="25" y="22" width="250" height="132" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
+                    <circle cx="66" cy="58" r="16" fill="#facc15"/>
+                    <text x="45" y="92" fill="#334155" font-size="10" font-weight="700">Ауа: +24°C</text>
+                    <rect x="122" y="36" width="16" height="72" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+                    <rect x="127" y="64" width="6" height="44" rx="3" fill="#ef4444"/>
+                    <circle cx="130" cy="112" r="10" fill="#ef4444"/>
+                    <path d="M175 72 L235 72 L235 128 Q235 136 227 136 L183 136 Q175 136 175 128 Z" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5"/>
+                    <path d="M177 98 L233 98 L233 127 Q233 134 226 134 L184 134 Q177 134 177 127 Z" fill="#60a5fa" opacity="0.55"/>
+                    <text x="174" y="149" fill="#1e3a8a" font-size="10" font-weight="700">Зертхана ыдысы</text>
+                </svg>`
+            },
+            {
+                id: 'bimetallic-thermometer',
+                name: 'Биметалдық термометр',
+                subtitle: 'Дөңгелек шкалалы механикалық термометр',
+                category: 'mechanical',
+                categoryName: 'Механикалық',
+                range: '-40°C ... +400°C',
+                shortText: 'Жылудан әртүрлі ұлғаятын екі металл пластинаның майысуы арқылы стрелканы қозғалтатын берік құрал.',
+                usageCaption: 'Жылыту құбырларында, қазандықтарда және пештерде қолдану',
+                purpose: 'Құбырлардағы, жылыту қазандықтарындағы және пештердегі температураны айқын шкаламен көрсету үшін қолданылады.',
+                where: [
+                    'Үйлер мен ғимараттардың жылыту құбырлары мен қазандықтарында.',
+                    'Ас үй пештері мен жылу қондырғыларында.',
+                    'Тұрақты бақылау қажет жылыту жүйелерінде.'
+                ],
+                principle: 'Бір-біріне жалғанған екі түрлі металл қызғанда әртүрлі ұзарып майысады да, циферблаттағы стрелканы бұрады.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="138" y="108" width="14" height="58" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                    <circle cx="145" cy="70" r="48" fill="#ffffff" stroke="#2563eb" stroke-width="6"/>
+                    <circle cx="145" cy="70" r="39" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4"/>
+                    <text x="136" y="45" fill="#64748b" font-size="10" font-weight="800">°C</text>
+                    <text x="112" y="88" fill="#0284c7" font-size="9" font-weight="700">0</text>
+                    <text x="168" y="88" fill="#dc2626" font-size="9" font-weight="700">200</text>
+                    <line x1="145" y1="70" x2="172" y2="48" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+                    <circle cx="145" cy="70" r="6" fill="#0f172a"/>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="22" y="22" width="256" height="132" rx="14" fill="#fff7ed" stroke="#fed7aa" stroke-width="2"/>
+                    <rect x="35" y="106" width="230" height="26" rx="6" fill="#64748b"/>
+                    <rect x="35" y="114" width="230" height="10" fill="#fb923c" opacity="0.65"/>
+                    <rect x="143" y="76" width="12" height="32" fill="#94a3b8"/>
+                    <circle cx="149" cy="54" r="25" fill="#ffffff" stroke="#ea580c" stroke-width="4"/>
+                    <line x1="149" y1="54" x2="163" y2="42" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="149" cy="54" r="3.5" fill="#0f172a"/>
+                    <text x="74" y="148" fill="#9a3412" font-size="10" font-weight="700">Жылу құбырындағы температура</text>
+                </svg>`
+            },
+            {
+                id: 'thermocouple',
+                name: 'Термоэлектрлік термометр (Термопара)',
+                subtitle: 'Термоэлектрлік түрлендіргіш',
+                category: 'electric',
+                categoryName: 'Электрлік',
+                range: '-200°C ... +1350°C',
+                shortText: 'Екі түрлі металл сымның түйіскен жері қызғанда электр кернеуін беретін жоғары температуралы құрал.',
+                usageCaption: 'Жоғары температуралы пештер мен жылу камераларында қолдану',
+                purpose: 'Өте жоғары температураларды өлшеу және басқару жүйесіне электрлік сигнал беру үшін қолданылады.',
+                where: [
+                    'Жоғары температуралы пештер мен жылу камераларында.',
+                    'Металл қыздыру және күйдіру қондырғыларында.',
+                    'Тәжірибелік қыздыру пештерінің ішін бақылауда.'
+                ],
+                principle: 'Қос металл өткізгіштің дәнекерленген ұшы қызғанда, шығысында температураға байланысты электр кернеуі пайда болады.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="28" y="62" width="68" height="44" rx="8" fill="#eab308" stroke="#a16207" stroke-width="2.5"/>
+                    <circle cx="48" cy="84" r="6" fill="#dc2626"/>
+                    <circle cx="74" cy="84" r="6" fill="#1e293b"/>
+                    <rect x="96" y="76" width="154" height="16" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                    <rect x="250" y="76" width="22" height="16" rx="3" fill="#f97316"/>
+                    <text x="34" y="48" fill="#1e293b" font-size="10" font-weight="700">Термобас</text>
+                    <text x="135" y="66" fill="#475569" font-size="10" font-weight="700">Қорғаныс қабығы</text>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="22" y="22" width="256" height="132" rx="14" fill="#fef2f2" stroke="#fecaca" stroke-width="2"/>
+                    <rect x="38" y="40" width="128" height="96" rx="10" fill="#1e293b"/>
+                    <rect x="52" y="54" width="100" height="68" rx="6" fill="#ea580c"/>
+                    <path d="M90 108 Q102 74 114 108 Q126 84 134 108 Z" fill="#fde047"/>
+                    <rect x="130" y="84" width="132" height="10" rx="3" fill="#e2e8f0"/>
+                    <rect x="234" y="74" width="28" height="30" rx="5" fill="#eab308"/>
+                    <text x="48" y="149" fill="#991b1b" font-size="10" font-weight="700">Жылу пешінің ішін өлшеу</text>
+                </svg>`
+            },
+            {
+                id: 'resistance-thermometer',
+                name: 'Кедергі термометрі',
+                subtitle: 'Металл сезгіш элементті термометр',
+                category: 'electric',
+                categoryName: 'Электрлік',
+                range: '-200°C ... +850°C',
+                shortText: 'Температура өзгерген сайын сезгіш металл элементтің электр кедергісінің өзгеруін өлшейтін құрал.',
+                usageCaption: 'Сұйықтық резервуарлары мен жүйелердің температурасын бақылау',
+                purpose: 'Сұйықтықтар мен орталардың температурасын дәл өлшеу және бақылау жүйелеріне беру үшін қолданылады.',
+                where: [
+                    'Сұйықтық сақтайтын резервуарлар мен бактарда.',
+                    'Жылыту және салқындату контурларында.',
+                    'Дәл өлшеу қажет оқу және өндірістік орталарда.'
+                ],
+                principle: 'Металл сезгіш элемент қызған кезде оның электр кедергісі артады; осы өзгеріс арқылы температура анықталады.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="30" y="64" width="54" height="44" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+                    <path d="M38 86 L44 74 L50 98 L56 74 L62 98 L68 74 L76 86" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round"/>
+                    <rect x="84" y="77" width="142" height="18" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                    <path d="M226 81 Q250 81 268 62" fill="none" stroke="#ef4444" stroke-width="3"/>
+                    <path d="M226 91 Q250 91 268 110" fill="none" stroke="#2563eb" stroke-width="3"/>
+                    <text x="30" y="50" fill="#1e3a8a" font-size="10" font-weight="700">Сезгіш элемент</text>
+                    <text x="115" y="66" fill="#475569" font-size="10" font-weight="700">Қорғаныс түтік</text>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="22" y="22" width="256" height="132" rx="14" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="2"/>
+                    <rect x="42" y="38" width="108" height="102" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+                    <path d="M44 82 L148 82 L148 128 Q148 138 138 138 L54 138 Q44 138 44 128 Z" fill="#38bdf8" opacity="0.45"/>
+                    <line x1="96" y1="38" x2="96" y2="115" stroke="#475569" stroke-width="6"/>
+                    <circle cx="96" cy="115" r="7" fill="#10b981"/>
+                    <rect x="176" y="58" width="84" height="56" rx="10" fill="#0f172a"/>
+                    <text x="188" y="92" fill="#34d399" font-family="monospace" font-size="15" font-weight="bold">68.4°C</text>
+                    <text x="174" y="149" fill="#166534" font-size="10" font-weight="700">Резервуар бақылауы</text>
+                </svg>`
+            },
+            {
+                id: 'ir-pyrometer',
+                name: 'Инфрақызыл пирометр',
+                subtitle: 'Контактісіз оптикалық термометр',
+                category: 'noncontact',
+                categoryName: 'Контактісіз',
+                range: '-50°C ... +2000°C',
+                shortText: 'Нысанға жанаспай-ақ, одан шығатын жылу сәулесі арқылы температураны қашықтықтан өлшейтін құрал.',
+                usageCaption: 'Беткейлер мен қозғалыстағы немесе алыс заттарды тимей өлшеу',
+                purpose: 'Қол тигізуге болмайтын, ыстық немесе қашықтағы беткейлердің температурасын тез әрі қауіпсіз өлшеу үшін қолданылады.',
+                where: [
+                    'Қызған немесе қозғалыстағы беткейлерді контактісіз тексеруде.',
+                    'Электр жабдықтары мен қозғалтқыштардың қызуын алыстан өлшеуде.',
+                    'Шеберханалар мен күнделікті өмірде жылдам тексеру кезінде.'
+                ],
+                principle: 'Денеден шығатын инфрақызыл сәулені оптикалық линза қабылдап, температура мәнін дисплейге шығарады.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <path d="M36 52 L134 52 L134 94 L92 94 L80 144 L52 144 L64 94 L36 94 Z" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/>
+                    <rect x="46" y="61" width="56" height="22" rx="4" fill="#ecfdf5" stroke="#0f172a" stroke-width="1.5"/>
+                    <text x="53" y="76" fill="#065f46" font-family="monospace" font-size="11" font-weight="bold">145°C</text>
+                    <polygon points="134,60 264,34 264,114 134,86" fill="#ef4444" opacity="0.16"/>
+                    <line x1="134" y1="73" x2="264" y2="73" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6 4"/>
+                    <text x="155" y="28" fill="#b91c1c" font-size="10" font-weight="800">ИҚ сәуле (тимей өлшеу)</text>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="22" y="22" width="256" height="132" rx="14" fill="#fffbeb" stroke="#fde68a" stroke-width="2"/>
+                    <path d="M36 66 L96 66 L96 92 L70 92 L62 124 L46 124 L54 92 L36 92 Z" fill="#f97316"/>
+                    <line x1="96" y1="79" x2="188" y2="79" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="5 3"/>
+                    <circle cx="218" cy="82" r="34" fill="#e2e8f0" stroke="#475569" stroke-width="4"/>
+                    <circle cx="218" cy="82" r="14" fill="#f97316"/>
+                    <text x="48" y="149" fill="#92400e" font-size="10" font-weight="700">Беткейді қашықтықтан өлшеу</text>
+                </svg>`
+            },
+            {
+                id: 'digital-thermometer',
+                name: 'Электрондық цифрлық термометр',
+                subtitle: 'Дисплейлі сандық термометр',
+                category: 'electric',
+                categoryName: 'Электрлік',
+                range: '-50°C ... +300°C',
+                shortText: 'Сезгіш датчиктің мәліметін өңдеп, температураны экранда нақты санмен көрсететін ыңғайлы құрал.',
+                usageCaption: 'Күнделікті тұрмыста және зертханада жылдам сандық өлшеу',
+                purpose: 'Температураны тез, анық және қауіпсіз түрде сандық экраннан оқу үшін қолданылады.',
+                where: [
+                    'Күнделікті тұрмыста бөлме, су немесе орта температурасын тексеруде.',
+                    'Оқу зертханаларында жылдам өлшеу жүргізуде.',
+                    'Тоңазытқыштар мен шағын қондырғыларда.'
+                ],
+                principle: 'Датчиктің электрлік сигналы электрондық сұлба арқылы өңделіп, экранға градус түрінде шығарылады.',
+                deviceSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="34" y="48" width="128" height="78" rx="14" fill="#2563eb" stroke="#1d4ed8" stroke-width="2.5"/>
+                    <rect x="48" y="62" width="100" height="38" rx="6" fill="#ecfdf5" stroke="#1e293b" stroke-width="1.5"/>
+                    <text x="64" y="88" fill="#065f46" font-family="monospace" font-size="18" font-weight="bold">26.8°C</text>
+                    <circle cx="138" cy="114" r="5" fill="#93c5fd"/>
+                    <path d="M162 88 Q205 88 228 88" fill="none" stroke="#475569" stroke-width="3.5"/>
+                    <rect x="228" y="81" width="42" height="14" rx="7" fill="#0ea5e9"/>
+                    <text x="195" y="68" fill="#334155" font-size="10" font-weight="700">Сымды датчик</text>
+                </svg>`,
+                usageSVG: `<svg viewBox="0 0 300 180" class="w-full h-full p-2">
+                    <rect x="22" y="22" width="256" height="132" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="2"/>
+                    <rect x="74" y="38" width="152" height="84" rx="14" fill="#ffffff" stroke="#3b82f6" stroke-width="3"/>
+                    <rect x="92" y="52" width="116" height="42" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+                    <text x="112" y="80" fill="#15803d" font-family="monospace" font-size="22" font-weight="bold">22.5°C</text>
+                    <text x="105" y="111" fill="#475569" font-size="10" font-weight="700">Сандық көрсеткіш</text>
+                    <text x="68" y="149" fill="#3730a3" font-size="10" font-weight="700">Күнделікті жылдам бақылау</text>
+                </svg>`
+            }
+        ];
+
+        // 2. Карточкаларды шығару
+        function renderInstruments(filter = 'all') {
+            const grid = document.getElementById('instruments-grid');
+            grid.innerHTML = '';
+
+            const list = filter === 'all'
+                ? instruments
+                : instruments.filter(item => item.category === filter);
+
+            list.forEach((item, idx) => {
+                const card = document.createElement('article');
+                card.className = 'instrument-card animate-pop-up rounded-3xl overflow-hidden cursor-pointer flex flex-col justify-between group shadow-xs';
+                card.style.animationDelay = `${idx * 55}ms`;
+                card.onclick = () => openInstrumentModal(item.id);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="relative w-full h-44 bg-gradient-to-br from-slate-50 via-white to-blue-50/70 border-b border-slate-100 overflow-hidden flex items-center justify-center">
+                            <div class="visual-zoom w-full h-full flex items-center justify-center">
+                                ${item.deviceSVG}
+                            </div>
+
+                            <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-900/85 text-white">
+                                ${item.range}
+                            </span>
+                            <span class="absolute bottom-3 left-3 px-3 py-1 rounded-xl text-[11px] font-bold bg-white/95 text-blue-700 border border-blue-100 shadow-2xs">
+                                ${item.categoryName}
+                            </span>
+                        </div>
+
+                        <div class="p-5 pb-3">
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
+                                ${item.name}
+                            </h2>
+                            <p class="text-xs font-semibold text-slate-400 mt-0.5 mb-2.5">
+                                ${item.subtitle}
+                            </p>
+                            <p class="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                                ${item.shortText}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="px-5 py-3 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">Қолданылуын көру</span>
+                        <span class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 group-hover:translate-x-1 transition-transform">
+                            Ашу
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterInstruments(category) {
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition';
+                } else {
+                    btn.className = 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                }
+            });
+            renderInstruments(category);
+        }
+
+        // 3. Модальды терезені ашу және жабу
+        function openInstrumentModal(id) {
+            const item = instruments.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('m-category').textContent = item.categoryName;
+            document.getElementById('m-range-pill').textContent = item.range;
+            document.getElementById('m-title').textContent = item.name;
+            document.getElementById('m-subtitle').textContent = item.subtitle;
+
+            document.getElementById('m-device-visual').innerHTML = `
+                <div class="w-full h-full flex items-center justify-center">
+                    ${item.deviceSVG}
+                </div>
+            `;
+
+            document.getElementById('m-usage-visual').innerHTML = `
+                <div class="w-full h-full flex flex-col items-center justify-between pt-2">
+                    <div class="w-full h-36 flex items-center justify-center">
+                        ${item.usageSVG}
+                    </div>
+                    <div class="w-full bg-amber-100/80 border-t border-amber-200/80 px-3 py-2 text-center">
+                        <p class="text-amber-950 text-xs font-bold">${item.usageCaption}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('m-purpose').textContent = item.purpose;
+            document.getElementById('m-where').innerHTML = item.where.map(w => `
+                <li class="flex items-start gap-2">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 mt-1.5 shrink-0"></span>
+                    <span>${w}</span>
+                </li>
+            `).join('');
+            document.getElementById('m-principle').textContent = item.principle;
+            document.getElementById('m-range-box').textContent = item.range;
+
+            const modal = document.getElementById('instrument-modal');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeInstrumentModal() {
+            document.getElementById('instrument-modal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target.id === 'instrument-modal') closeInstrumentModal();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeInstrumentModal();
+        });
+
+        function uploadCustomImage(event, targetId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                document.getElementById(targetId).innerHTML = `
+                    <img src="${ev.target.result}" alt="Жүктелген сурет" class="w-full h-full object-contain">
+                `;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 4. Бөлімдер арасында ауысу
+        function switchSection(section) {
+            const sections = {
+                tools: document.getElementById('section-tools'),
+                game1: document.getElementById('section-game1'),
+                game2: document.getElementById('section-game2')
+            };
+            const navs = {
+                tools: document.getElementById('nav-tools'),
+                game1: document.getElementById('nav-game1'),
+                game2: document.getElementById('nav-game2')
+            };
+
+            Object.keys(sections).forEach(key => {
+                if (key === section) {
+                    sections[key].classList.remove('hidden');
+                    navs[key].className = 'px-4 py-2 rounded-xl text-sm font-bold transition-all duration-300 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm flex items-center gap-1.5';
+                } else {
+                    sections[key].classList.add('hidden');
+                    navs[key].className = 'px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white/80 transition-all duration-300 flex items-center gap-1.5';
+                }
+            });
+        }
+
+        // 5. 1-ОЙЫН: ҚҰРАЛДЫ ТАП
+        const quizList = [
+            {
+                q: 'Жылу пешінің ішіндегі өте жоғары температураны өлшеу үшін қай құрал қолданылады?',
+                clueSVG: instruments[2].usageSVG,
+                options: ['Сұйықтық термометрі', 'Термоэлектрлік термометр (Термопара)', 'Электрондық цифрлық термометр', 'Биметалдық термометр'],
+                answer: 1,
+                note: 'Дұрыс! Термопара жоғары температуралы пештерде өте жақсы жұмыс істейді.'
+            },
+            {
+                q: 'Беткейге немесе айналып тұрған бөлшекке тимей, қашықтықтан өлшейтін құрал қайсы?',
+                clueSVG: instruments[4].usageSVG,
+                options: ['Инфрақызыл пирометр', 'Кедергі термометрі', 'Сұйықтық термометрі', 'Биметалдық термометр'],
+                answer: 0,
+                note: 'Тамаша! Инфрақызыл пирометр беткейге жанаспай-ақ температураны өлшейді.'
+            },
+            {
+                q: 'Жылыту құбырындағы температураны көрсететін, екі металл пластинасы бар құрал қалай аталады?',
+                clueSVG: instruments[1].usageSVG,
+                options: ['Инфрақызыл пирометр', 'Сұйықтық термометрі', 'Биметалдық термометр', 'Термопара'],
+                answer: 2,
+                note: 'Дәл солай! Биметалдық термометр құбырлар мен жылыту жүйелерінде жиі қолданылады.'
+            },
+            {
+                q: 'Сезгіш элементінің электр кедергісі өзгеруі арқылы сұйықтықты өлшейтін құрал қайсы?',
+                clueSVG: instruments[3].usageSVG,
+                options: ['Кедергі термометрі', 'Сұйықтық термометрі', 'Инфрақызыл пирометр', 'Биметалдық термометр'],
+                answer: 0,
+                note: 'Өте дұрыс! Кедергі термометрі температураға байланысты кедергі өзгерісін өлшейді.'
+            },
+            {
+                q: 'Бөлмедегі ауа мен зертхана ыдысындағы сұйықтықты сұйықтық бағанымен көрсететін құрал?',
+                clueSVG: instruments[0].usageSVG,
+                options: ['Термопара', 'Сұйықтық термометрі', 'Инфрақызыл пирометр', 'Кедергі термометрі'],
+                answer: 1,
+                note: 'Дұрыс! Сұйықтық термометрі шыны түтікшедегі сұйықтықтың көтерілуімен көрсетеді.'
+            },
+            {
+                q: 'Күнделікті өмірде температураны сандық экранда нақты санмен көрсететін құрал қайсы?',
+                clueSVG: instruments[5].usageSVG,
+                options: ['Термопара', 'Биметалдық термометр', 'Электрондық цифрлық термометр', 'Инфрақызыл пирометр'],
+                answer: 2,
+                note: 'Керемет! Электрондық цифрлық термометр мәнді экранға сан түрінде шығарады.'
+            }
+        ];
+
+        let qIndex = 0;
+        let qPoints = 0;
+        let qLocked = false;
+
+        function renderQuiz() {
+            qLocked = false;
+            const current = quizList[qIndex];
+            document.getElementById('q-counter').textContent = `${qIndex + 1} / ${quizList.length}`;
+            document.getElementById('q-text').textContent = current.q;
+            document.getElementById('q-visual-clue').innerHTML = current.clueSVG;
+            document.getElementById('q-feedback').classList.add('hidden');
+
+            const optWrap = document.getElementById('q-options');
+            optWrap.innerHTML = '';
+
+            current.options.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'q-choice text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-400 font-bold text-slate-800 transition-all flex items-center gap-3';
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-sm font-mono font-black text-blue-600 shrink-0">
+                        ${['A', 'B', 'C', 'D'][i]}
+                    </span>
+                    <span>${optText}</span>
+                `;
+                btn.onclick = () => checkQuizChoice(i, btn);
+                optWrap.appendChild(btn);
+            });
+        }
+
+        function checkQuizChoice(chosenIdx, btnEl) {
+            if (qLocked) return;
+            qLocked = true;
+
+            const current = quizList[qIndex];
+            const choices = document.querySelectorAll('.q-choice');
+            const fbBox = document.getElementById('q-feedback');
+            const fbTitle = document.getElementById('q-fb-title');
+            const fbDesc = document.getElementById('q-fb-desc');
+
+            if (chosenIdx === current.answer) {
+                qPoints += 10;
+                document.getElementById('q-score').textContent = qPoints;
+                btnEl.className = 'q-choice text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-900 flex items-center gap-3 shadow-sm';
+                fbBox.className = 'mt-6 p-5 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-950 block';
+                fbTitle.textContent = '🎉 Жарайсың! Дұрыс жауап (+10 ұпай)';
+                launchConfetti('quiz-box');
+            } else {
+                btnEl.className = 'q-choice text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-rose-900 flex items-center gap-3';
+                choices[current.answer].className = 'q-choice text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-900 flex items-center gap-3';
+                fbBox.className = 'mt-6 p-5 rounded-2xl border-2 border-rose-300 bg-rose-50 text-rose-950 block';
+                fbTitle.textContent = '❌ Қате жауап!';
+            }
+            fbDesc.textContent = current.note;
+        }
+
+        function nextQuestion() {
+            qIndex++;
+            if (qIndex < quizList.length) {
+                renderQuiz();
+            } else {
+                document.getElementById('quiz-active').classList.add('hidden');
+                document.getElementById('quiz-done').classList.remove('hidden');
+                document.getElementById('q-final-msg').textContent = `Сіз ${quizList.length * 10} ұпайдан ${qPoints} ұпай жинадыңыз!`;
+                launchConfetti('quiz-box');
+            }
+        }
+
+        function restartGame1() {
+            qIndex = 0;
+            qPoints = 0;
+            document.getElementById('q-score').textContent = '0';
+            document.getElementById('quiz-active').classList.remove('hidden');
+            document.getElementById('quiz-done').classList.add('hidden');
+            renderQuiz();
+        }
+
+        function launchConfetti(targetId) {
+            const box = document.getElementById(targetId);
+            const palette = ['#2563eb', '#f97316', '#10b981', '#8b5cf6', '#eab308'];
+            for (let i = 0; i < 22; i++) {
+                const bit = document.createElement('div');
+                bit.className = 'confetti-bit';
+                bit.style.left = `${20 + Math.random() * 60}%`;
+                bit.style.top = '28%';
+                bit.style.backgroundColor = palette[i % palette.length];
+                bit.style.setProperty('--tx', `${(Math.random() - 0.5) * 240}px`);
+                box.appendChild(bit);
+                setTimeout(() => bit.remove(), 1100);
+            }
+        }
+
+        // 6. 2-ОЙЫН: ТЕМПЕРАТУРА БАПТАУ
+        const tasksList = [
+            {
+                title: 'Таза судың қалыпты қысымда қайнау температурасын қойыңыз!',
+                hint: 'Кеңес: 95°C пен 105°C аралығы.',
+                min: 95,
+                max: 105
+            },
+            {
+                title: 'Адам денесінің қалыпты температурасын баптаңыз!',
+                hint: 'Кеңес: 35°C пен 38°C аралығы.',
+                min: 35,
+                max: 38
+            },
+            {
+                title: 'Судың қату (мұзға айналу) температурасын табыңыз!',
+                hint: 'Кеңес: -3°C пен +3°C аралығы.',
+                min: -3,
+                max: 3
+            },
+            {
+                title: 'Алюминий металының балқу температурасын қойыңыз!',
+                hint: 'Кеңес: Алюминий шамамен 650°C – 670°C-та балқиды.',
+                min: 645,
+                max: 675
+            }
+        ];
+
+        let taskIdx = 0;
+        let g2Points = 0;
+        const rangeSlider = document.getElementById('temp-range-input');
+
+        function renderTask() {
+            const t = tasksList[taskIdx];
+            document.getElementById('g2-task-title').textContent = t.title;
+            document.getElementById('g2-task-hint').textContent = t.hint;
+            document.getElementById('g2-feedback').classList.add('hidden');
+        }
+
+        function verifyTemperature() {
+            const val = parseFloat(rangeSlider.value);
+            const t = tasksList[taskIdx];
+            const fb = document.getElementById('g2-feedback');
+            const msg = document.getElementById('g2-fb-text');
+
+            if (val >= t.min && val <= t.max) {
+                g2Points += 25;
+                document.getElementById('g2-score').textContent = g2Points;
+                fb.className = 'mb-6 p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 font-bold text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                msg.textContent = `🎯 Дәл таптыңыз! ${val}°C дұрыс мәнге толық сәйкес келеді (+25 ұпай).`;
+            } else {
+                fb.className = 'mb-6 p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-900 font-bold text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                msg.textContent = `⚠️ Сәл ауытқыдыңыз (${val}°C). Дұрыс аралық: ${t.min}°C – ${t.max}°C. Қайта баптап көріңіз!`;
+            }
+        }
+
+        function nextTask() {
+            taskIdx = (taskIdx + 1) % tasksList.length;
+            renderTask();
+        }
+
+        function updateThermometerScale(rawVal) {
+            const c = parseFloat(rawVal);
+            const k = (c + 273.15).toFixed(2);
+            const f = ((c * 9 / 5) + 32).toFixed(1);
+
+            document.getElementById('val-c').textContent = `${c} °C`;
+            document.getElementById('val-k').textContent = `${k} K`;
+            document.getElementById('val-f').textContent = `${f} °F`;
+
+            const percent = Math.min(100, Math.max(8, ((c + 50) / 1150) * 100));
+            document.getElementById('thermo-mercury').style.height = `${percent}%`;
+
+            const bulb = document.getElementById('thermo-bulb');
+            const rec = document.getElementById('recommended-tool');
+
+            if (c < 0) {
+                bulb.style.backgroundColor = '#0284c7';
+                rec.textContent = 'Сұйықтық термометрі (төменгі температура)';
+            } else if (c <= 120) {
+                bulb.style.backgroundColor = '#10b981';
+                rec.textContent = 'Сұйықтық немесе электрондық цифрлық термометр';
+            } else if (c <= 500) {
+                bulb.style.backgroundColor = '#f59e0b';
+                rec.textContent = 'Биметалдық термометр немесе кедергі термометрі';
+            } else {
+                bulb.style.backgroundColor = '#ef4444';
+                rec.textContent = 'Термопара немесе инфрақызыл пирометр';
+            }
+        }
+
+        rangeSlider.addEventListener('input', (e) => updateThermometerScale(e.target.value));
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderInstruments('all');
+            renderQuiz();
+            renderTask();
+            updateThermometerScale(25);
+        });
+    </script>
+</body>
+</html>
